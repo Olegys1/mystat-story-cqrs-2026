@@ -19,11 +19,10 @@ app.MapPost("/stories", async (CreateStory command, ISender sender, IValidator<C
     var check = await validator.ValidateAsync(command);
     return check.IsValid ? Results.Ok(await sender.Send(command)) : Results.ValidationProblem(check.ToDictionary());
 });
-app.MapGet("/stories/{id:guid}/branches", (Guid id, StoryDb db) => db.Branches.Where(x => x.StoryId == id).ToListAsync());
+app.MapGet("/stories/{id:guid}/branches", (Guid id, ISender sender) => sender.Send(new ListBranches(id)));
 app.MapPost("/branches/{id:guid}/fork", async (Guid id, NameInput input, ISender sender) =>
     await sender.Send(new ForkBranch(id, input.Name)) is { } branch ? Results.Ok(branch) : Results.NotFound());
-app.MapGet("/branches/{id:guid}/parts", (Guid id, StoryDb db) =>
-    db.Parts.Where(x => x.BranchId == id).OrderBy(x => x.CreatedAt).ToListAsync());
+app.MapGet("/branches/{id:guid}/parts", (Guid id, ISender sender) => sender.Send(new ListParts(id)));
 app.MapPost("/branches/{id:guid}/parts", async (Guid id, PartInput input, ISender sender, IValidator<AddPart> validator) =>
 {
     var command = new AddPart(id, input.Author, input.Text);
@@ -137,6 +136,8 @@ public record RoundInput(int Minutes);
 public record MergeInput(Guid TargetId, string Username);
 public record MergeVoteInput(string Username, bool Approve);
 public record ListStories : IRequest<List<Story>>;
+public record ListBranches(Guid StoryId) : IRequest<List<Branch>>;
+public record ListParts(Guid BranchId) : IRequest<List<Part>>;
 public record CreateStory(string Title, string Description) : IRequest<Story>;
 public record ForkBranch(Guid Id, string Name) : IRequest<Branch?>;
 public record AddPart(Guid BranchId, string Author, string Text) : IRequest<Part?>;
@@ -159,6 +160,16 @@ public class PartValidator : AbstractValidator<AddPart>
 public class ListStoriesHandler(StoryDb db) : IRequestHandler<ListStories, List<Story>>
 {
     public Task<List<Story>> Handle(ListStories request, CancellationToken ct) => db.Stories.OrderByDescending(x => x.CreatedAt).ToListAsync(ct);
+}
+public class ListBranchesHandler(StoryDb db) : IRequestHandler<ListBranches, List<Branch>>
+{
+    public Task<List<Branch>> Handle(ListBranches request, CancellationToken ct) =>
+        db.Branches.Where(x => x.StoryId == request.StoryId).OrderBy(x => x.CreatedAt).ToListAsync(ct);
+}
+public class ListPartsHandler(StoryDb db) : IRequestHandler<ListParts, List<Part>>
+{
+    public Task<List<Part>> Handle(ListParts request, CancellationToken ct) =>
+        db.Parts.Where(x => x.BranchId == request.BranchId).OrderBy(x => x.CreatedAt).ToListAsync(ct);
 }
 public class CreateStoryHandler(StoryDb db) : IRequestHandler<CreateStory, Story>
 {
