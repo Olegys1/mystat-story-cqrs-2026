@@ -40,6 +40,7 @@ app.MapPost("/branches/{id:guid}/merges", async (Guid id, MergeInput input, ISen
 app.MapPost("/merges/{id:guid}/votes", async (Guid id, MergeVoteInput input, ISender sender) =>
     await sender.Send(new VoteMerge(id, input.Username, input.Approve)) is { } merge ? Results.Ok(merge) : Results.BadRequest());
 app.MapHub<StoryHub>("/events");
+app.MapLibrary();
 app.Run();
 
 public class StoryHub : Hub;
@@ -53,6 +54,8 @@ public class StoryDb(DbContextOptions<StoryDb> options) : DbContext(options)
     public DbSet<Author> Authors => Set<Author>();
     public DbSet<Merge> Merges => Set<Merge>();
     public DbSet<MergeVote> MergeVotes => Set<MergeVote>();
+    public DbSet<Book> Books => Set<Book>();
+    public DbSet<BookHistory> BookHistory => Set<BookHistory>();
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.Entity<Vote>().HasIndex(x => new { x.PartId, x.Voter }).IsUnique();

@@ -23,3 +23,5 @@ Main endpoints:
 - `POST /branches/{id}/merges`
 - `POST /merges/{id}/votes`
 - `/events` for SignalR clients
+
+The extra library task is in the same API. Use `GET /books?title=&author=&year=` to search, `POST /books` to add, `PUT /books/{id}` to edit, `DELETE /books/{id}` to remove, and `GET /books/{id}/history` to see earlier values. The update command locks the book while it changes.
